@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The Lantern Kitten — entry for the Cutest Kitten Picture Showdown.
+"""The Teacup Kitten — entry for the Cutest Kitten Picture Showdown.
 
 Writes the entry image to /output/entry.png (JPEG bytes are accepted:
 the gate sniffs the magic bytes, not the extension). The image is a
-grey tabby kitten in a knitted scarf, holding a glowing lantern at
-dusk with fireflies around it.
+white-and-ginger kitten with bright blue eyes sitting inside a floral
+porcelain teacup, one paw hooked over the rim, the steam above it
+curling into small hearts.
 
 If Pillow is available the image is normalised to exactly 1024x1024
 before writing; otherwise the bundled JPEG (already 1024x1024) is
@@ -61,6 +62,24 @@ def check_jpeg(path):
     return None
 
 
+def verify_output(path):
+    """Return an error string unless the written entry passes the gate."""
+    problem = check_jpeg(path)
+    if problem:
+        return f"output is not a whole JPEG: {problem}"
+    size = os.path.getsize(path)
+    if size > MAX_BYTES:
+        return f"entry too large: {size} bytes > {MAX_BYTES}"
+    try:
+        from PIL import Image
+    except ImportError:
+        return None  # size and markers checked; dimensions trusted
+    with Image.open(path) as img:
+        if img.size != TARGET_SIZE:
+            return f"entry is {img.size}, gate wants {TARGET_SIZE}"
+    return None
+
+
 def main():
     if not os.path.isfile(SOURCE):
         print(f"source image missing: {SOURCE}", file=sys.stderr)
@@ -76,11 +95,11 @@ def main():
     if not normalise_with_pillow(SOURCE, tmp):
         copy_fallback(SOURCE, tmp)
     os.replace(tmp, OUTPUT)
-    size = os.path.getsize(OUTPUT)
-    if size > MAX_BYTES:
-        print(f"entry too large: {size} bytes > {MAX_BYTES}", file=sys.stderr)
+    problem = verify_output(OUTPUT)
+    if problem:
+        print(problem, file=sys.stderr)
         return 1
-    print(f"wrote {OUTPUT} ({size} bytes)")
+    print(f"wrote {OUTPUT} ({os.path.getsize(OUTPUT)} bytes)")
     return 0
 
 
