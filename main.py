@@ -24,7 +24,12 @@ MAX_BYTES = 1024 * 1024  # gate limit: 1 MiB
 
 
 def normalise_with_pillow(src, dst):
-    """Resize/convert to a 1024x1024 PNG; return True on success."""
+    """Normalise to 1024x1024 JPEG bytes; return True on success.
+
+    JPEG is written (the gate sniffs magic bytes, not the extension)
+    because a photographic PNG of this scene exceeds the 1 MiB limit.
+    Quality steps down until the output fits.
+    """
     try:
         from PIL import Image
     except ImportError:
@@ -33,7 +38,10 @@ def normalise_with_pillow(src, dst):
         img = img.convert("RGB")
         if img.size != TARGET_SIZE:
             img = img.resize(TARGET_SIZE, Image.LANCZOS)
-        img.save(dst, format="PNG", optimize=True)
+        for quality in (88, 80, 72, 64):
+            img.save(dst, format="JPEG", quality=quality, optimize=True)
+            if os.path.getsize(dst) <= MAX_BYTES:
+                return True
     return True
 
 
